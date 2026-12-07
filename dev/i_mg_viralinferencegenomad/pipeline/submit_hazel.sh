@@ -18,6 +18,7 @@ export NXF_APPTAINER_CACHEDIR="$APPTAINER_CACHEDIR"
 # --- Launch the pipeline ---
 nextflow run workflows/i_mg_viralinferencegenomad/i_mg_viralinferencegenomad.nf \
     -c workflows/i_mg_viralinferencegenomad/i_mg_viralinferencegenomad.config \
+    --reads 
     -profile hazel \
     --project_id test \
     -resume

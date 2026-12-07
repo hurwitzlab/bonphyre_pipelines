@@ -3,9 +3,9 @@
 // Identify viral sequences from contigs with VirRep
  process virrep {
     label "process_medium"
+    label "process_gpu"
     label "publish_final"
     container "${params.container__virrep}"
-    containerOptions '--nv'
 
     input:
         tuple val(sampleid), path(contigs)

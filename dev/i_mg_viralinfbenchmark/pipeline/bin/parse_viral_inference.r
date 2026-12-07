@@ -52,6 +52,13 @@ tools <- list(
       transmute(contig = clean_id(name), score,                 # score = phage score
                 call = as.integer(prediction == "Phage"))),
 
+  vibrant = list(
+    pattern = "^VIBRANT_machine_.*\\.tsv$",
+    parse   = function(f) read_tsv(f, show_col_types = FALSE) %>%
+      transmute(contig = clean_id(sub("_fragment_[0-9]+$", "", scaffold)),  # proviruses: <contig>_fragment_N
+                score  = NA_real_,                                          # VIBRANT gives no score
+                call   = as.integer(prediction == "virus"))),
+
   virsorter2 = list(
     pattern = "^final-viral-score\\.tsv$",
     parse   = function(f) read_tsv(f, show_col_types = FALSE, na = c("", "NA", "nan")) %>%
