@@ -55,16 +55,22 @@ publish @ ${params.outdir}
         // Exit out and do not run anything else
         exit 1
     }
+
+    // Make sure --project_id is provided (outdir is built from it)
+    if ( !params.project_id ) {
+        log.error "Missing required parameter --project_id (every run is namespaced under a project on the data lake, e.g. --project_id my_project)"
+        exit 1
+    }
     // -----------------------------------------------------------------------------------------------------------------------------
     // 2. Channel creation
     // -----------------------------------------------------------------------------------------------------------------------------
     // 2.1. Databases
     genomad_db_ch       = Channel.fromPath(params.genomad_db, checkIfExists: true).collect()
-    viralm_db_ch        = Channel.fromPath(params.viralm_db, checkIfExists: true).collect()
     virsorter2_db_ch    = Channel.fromPath(params.virsorter2_db, checkIfExists: true).collect()
     vibrant_db_ch       = Channel.fromPath(params.vibrant_db, checkIfExists: true).collect()
 
-    // 2.2. Scripts
+    // 2.2. Scripts and models
+    viralm_model_ch     = Channel.fromPath(params.viralm_model, checkIfExists: true).collect()    // ViraLM model weights
     virrep_script_ch    = Channel.fromPath(params.virrep_script, checkIfExists: true).collect()   // patched VirRep.py
 
     // 2.3. Contigs: tuple (sampleid, contigs), sampleid = name of the contigs' parent directory
@@ -73,7 +79,8 @@ publish @ ${params.outdir}
         .map { contigs -> tuple(contigs.parent.name, contigs) }
 
     // 2.4. Reads (marvel only, it bins from reads): tuple (sampleid, r1, r2)
-    reads_ch = Channel.fromFilePairs(params.reads, flat: true, checkIfExists: true)
+    // off while marvel is off: fromFilePairs(null) would stop the run
+    //reads_ch = Channel.fromFilePairs(params.reads, flat: true, checkIfExists: true)
 
     // -----------------------------------------------------------------------------------------------------------------------------
     // 3. Pipeline
@@ -93,7 +100,7 @@ publish @ ${params.outdir}
         genomad(contigs_ch, genomad_db_ch)
 
     // marvel
-        marvel(reads_ch)
+        //marvel(reads_ch)
 
     // seeker (no length option: filter contigs with seqkit first)
         filter_min_length(contigs_ch, params.seeker_minlength)
@@ -103,7 +110,7 @@ publish @ ${params.outdir}
         vibrant(contigs_ch, vibrant_db_ch)
 
     // viralm
-        viralm(contigs_ch, viralm_db_ch)
+        viralm(contigs_ch, viralm_model_ch)
 
     // virrep
         virrep(contigs_ch, virrep_script_ch)
@@ -120,6 +127,7 @@ publish @ ${params.outdir}
         .mix(deepvirfinder.out.viral_inferences.map       { id, d -> tuple(id, 'deepvirfinder',   d) })
         .mix(genomad.out.inferences.map                   { id, d -> tuple(id, 'genomad',         d) })
         .mix(seeker.out.viral_inferences.map              { id, d -> tuple(id, 'seeker',          d) })
+        .mix(vibrant.out.viral_inferences.map             { id, d -> tuple(id, 'vibrant',         d) })
         .mix(viralm.out.classification.map                { id, d -> tuple(id, 'viralm',          d) })
         .mix(virrep.out.viral_inferences.map              { id, d -> tuple(id, 'virrep',          d) })
         .mix(virsorter2.out.viral_inferences.map          { id, d -> tuple(id, 'virsorter2',      d) })
