@@ -4,7 +4,7 @@
 // Viral and background reads must have the same read length; the script exits nonzero otherwise.
 process combine_reads {
     label "process_low"
-    label "publish_intermediate"
+    label "publish_final"
     container "${params.container__combine_reads}"
 
     input:
